@@ -154,14 +154,16 @@ export component MainWindow inherits Window {
             y: 80px;
             width: parent.width - 32px;
             height: parent.height - 96px;
+            horizontal-scrollbar-policy: always-off;
+            vertical-scrollbar-policy: always-on;
+            mouse-drag-pan-enabled: true;
 
             VerticalLayout {
                 spacing: 12px;
 
                 for result[index] in root.panel-results: Rectangle {
-                    height: 190px;
+                    height: max(108px, result-text.preferred-height + 68px);
                     border-radius: 16px;
-                    clip: true;
                     background: Math.mod(index, 2) == 0 ? #0b1c27 : #1a101b;
                     border-color: Math.mod(index, 2) == 0 ? #48c8d680 : #a6414180;
                     border-width: 1px;
@@ -187,19 +189,14 @@ export component MainWindow inherits Window {
                         }
                     }
 
-                    ScrollView {
+                    result-text := Text {
                         x: 14px;
                         y: 54px;
                         width: parent.width - 28px;
-                        height: parent.height - 68px;
-
-                        Text {
-                            width: parent.width;
-                            text: result.content;
-                            color: #c8d8df;
-                            font-size: 14px;
-                            wrap: word-wrap;
-                        }
+                        text: result.content;
+                        color: #c8d8df;
+                        font-size: 14px;
+                        wrap: word-wrap;
                     }
                 }
             }

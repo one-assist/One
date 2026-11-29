@@ -26,13 +26,19 @@ def format_task_rows(rows: list[tuple[object, object, object, object, object]]) 
     entries: list[str] = []
     for task_id, name, deadline, status, description in rows:
         entries.append(
-            f"Task #{task_id}\n"
-            f"{name}\n"
-            f"• Status: {status or 'pending'}\n"
-            f"• Deadline: {deadline or 'No deadline'}\n"
-            f"{description or 'No description'}"
+            f"Task #{task_id}\n{name}\n• Status: {status or 'pending'}\n• Deadline: {deadline or 'No deadline'}\n{description or 'No description'}"
         )
-    return "\n\n────────────\n\n".join(entries)
+    return "\n\n".join(entries)
+
+
+def publish_task_results(rows: list[tuple[object, object, object, object, object]], empty_title: str) -> None:
+    if not rows:
+        state.show_panel(empty_title, "No tasks found.")
+        return
+
+    for row in rows:
+        task_id, name, *_ = row
+        state.show_panel(f"Task #{task_id}: {name}", format_task_rows([row]))
 
 
 def format_history_rows(rows: list[tuple[object, object, object]]) -> str:
@@ -43,6 +49,16 @@ def format_history_rows(rows: list[tuple[object, object, object]]) -> str:
         f"Entry #{history_id}\n• Command: {intent}\n• Target: {target or 'No target'}"
         for history_id, intent, target in rows
     )
+
+
+def publish_history_results(rows: list[tuple[object, object, object]]) -> None:
+    if not rows:
+        state.show_panel("Command history", "No command history found.")
+        return
+
+    for row in rows:
+        history_id, intent, _ = row
+        state.show_panel(f"History #{history_id}: {intent}", format_history_rows([row]))
 
 
 class Actions:
@@ -163,7 +179,7 @@ class Actions:
                 for row in result:
                     print(row)
 
-            state.show_panel(f"Task: {task_name}", format_task_rows(result or []))
+            publish_task_results(result or [], f"Task: {task_name}")
             state.set_status("Task loaded")
             history_insert(intent, task_name)
             
@@ -193,7 +209,7 @@ class Actions:
                 for row in result:
                     print(row)
 
-            state.show_panel("Tasks", format_task_rows(result or []))
+            publish_task_results(result or [], "Tasks")
             state.set_status("Tasks loaded")
             history_insert(intent, target)
                         
@@ -270,7 +286,7 @@ class Actions:
                 for row in result:
                     print(row)
 
-            state.show_panel("Command history", format_history_rows(result or []))
+            publish_history_results(result or [])
             state.set_status("History loaded")
 
         except HistoryQueryError as error:
