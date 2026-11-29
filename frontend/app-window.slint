@@ -4,6 +4,11 @@
 import { VoiceOrb } from "voice-orb.slint";
 import { ScrollView } from "std-widgets.slint";
 
+export struct SessionResult {
+    title: string,
+    content: string,
+}
+
 export component MainWindow inherits Window {
     // A root Window has no parent for percentage sizing; maximized windows use
     // the current display dimensions, while the content below fills it at 100%.
@@ -15,7 +20,7 @@ export component MainWindow inherits Window {
     in-out property <string> assistant-status: "Loading speech recognition...";
     in-out property <bool> panel-open: false;
     in-out property <string> panel-title: "Session";
-    in-out property <string> panel-content: "";
+    in-out property <[SessionResult]> panel-results: [];
     callback start_program();
     callback toggle-panel();
 
@@ -109,47 +114,94 @@ export component MainWindow inherits Window {
         }
     }
 
-    // The panel remains instantiated while collapsed so its externally-bound content
-    // is preserved and immediately available when it is opened again.
+    // The panel remains instantiated while collapsed so externally-bound results
+    // remain available as soon as it is opened again.
     session-panel := Rectangle {
         x: parent.width - self.width;
         y: 0px;
-        width: root.panel-open ? min(parent.width * 0.82, 400px) : 0px;
+        width: root.panel-open ? min(parent.width * 0.82, 420px) : 0px;
         height: parent.height;
         clip: true;
-        background: #0a151de8;
-        border-color: #71d9d94d;
+        background: #071018f5;
+        border-color: #1d596466;
         border-width: root.panel-open ? 1px : 0px;
 
         Rectangle {
-            width: parent.width;
-            height: 4px;
-            background: @linear-gradient(90deg, #71d9d900, #71d9d9, #a64141);
-        }
+            x: 16px;
+            y: 16px;
+            width: parent.width - 32px;
+            height: 48px;
+            border-radius: 14px;
+            background: #0d1c27;
+            border-color: #294858;
+            border-width: 1px;
 
-        Text {
-            x: 20px;
-            y: 22px;
-            width: parent.width - 72px;
-            text: root.panel-title;
-            color: #e2ffff;
-            font-size: 20px;
-            font-weight: 600;
-            overflow: elide;
+            Text {
+                x: 14px;
+                width: parent.width - 28px;
+                height: parent.height;
+                text: root.panel-title;
+                color: #e2ffff;
+                font-size: 19px;
+                font-weight: 600;
+                vertical-alignment: center;
+                overflow: elide;
+            }
         }
 
         ScrollView {
-            x: 20px;
-            y: 66px;
-            width: parent.width - 40px;
-            height: parent.height - 86px;
+            x: 16px;
+            y: 80px;
+            width: parent.width - 32px;
+            height: parent.height - 96px;
 
-            Text {
-                width: parent.width;
-                text: root.panel-content;
-                color: #c4d6d9;
-                font-size: 15px;
-                wrap: word-wrap;
+            VerticalLayout {
+                spacing: 12px;
+
+                for result[index] in root.panel-results: Rectangle {
+                    height: 190px;
+                    border-radius: 16px;
+                    clip: true;
+                    background: Math.mod(index, 2) == 0 ? #0b1c27 : #1a101b;
+                    border-color: Math.mod(index, 2) == 0 ? #48c8d680 : #a6414180;
+                    border-width: 1px;
+
+                    Rectangle {
+                        x: 14px;
+                        y: 14px;
+                        width: parent.width - 28px;
+                        height: 30px;
+                        border-radius: 9px;
+                        background: Math.mod(index, 2) == 0 ? #12313d : #321925;
+
+                        Text {
+                            x: 10px;
+                            width: parent.width - 20px;
+                            height: parent.height;
+                            text: result.title;
+                            color: Math.mod(index, 2) == 0 ? #a8f3fa : #f1c5cf;
+                            font-size: 15px;
+                            font-weight: 600;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                    }
+
+                    ScrollView {
+                        x: 14px;
+                        y: 54px;
+                        width: parent.width - 28px;
+                        height: parent.height - 68px;
+
+                        Text {
+                            width: parent.width;
+                            text: result.content;
+                            color: #c8d8df;
+                            font-size: 14px;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
             }
         }
     }

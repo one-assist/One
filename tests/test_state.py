@@ -12,17 +12,24 @@ class TestAppState(unittest.TestCase):
         app_state.show_panel("Tasks", "#1  Write documentation")
         app_state.show_panel("History", "#2  VIEW_TASKS")
 
-        status, is_open, title, content = app_state.ui_snapshot()
+        status, is_open, title, results, revision = app_state.ui_snapshot()
         self.assertEqual(status, "Loading speech recognition...")
         self.assertTrue(is_open)
         self.assertEqual(title, "Session results")
-        self.assertIn("╭─ Tasks", content)
-        self.assertIn("╭─ History", content)
+        self.assertEqual(revision, 2)
+        self.assertEqual(
+            results,
+            [
+                ("Tasks", "#1  Write documentation"),
+                ("History", "#2  VIEW_TASKS"),
+            ],
+        )
 
         app_state.toggle_panel()
-        _, is_open, _, content_after_close = app_state.ui_snapshot()
+        _, is_open, _, results_after_close, revision_after_close = app_state.ui_snapshot()
         self.assertFalse(is_open)
-        self.assertEqual(content_after_close, content)
+        self.assertEqual(results_after_close, results)
+        self.assertEqual(revision_after_close, revision)
 
 
 if __name__ == "__main__":

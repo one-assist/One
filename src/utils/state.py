@@ -14,7 +14,8 @@ class AppState:
         self.status_message: str = "Loading speech recognition..."
         self.panel_open: bool = False
         self.panel_title: str = "Session results"
-        self.panel_content: str = ""
+        self.panel_results: list[tuple[str, str]] = []
+        self._panel_revision: int = 0
 
     def set_status(self, message: str) -> None:
         with self._ui_lock:
@@ -25,13 +26,10 @@ class AppState:
             return self.status_message
 
     def show_panel(self, title: str, content: str) -> None:
-        """Append one visually separated result and reveal the session panel."""
-        entry = f"╭─ {title}\n{content}\n╰────────────────────────"
+        """Append one result card and reveal the session panel."""
         with self._ui_lock:
-            if self.panel_content:
-                self.panel_content = f"{self.panel_content}\n\n{entry}"
-            else:
-                self.panel_content = entry
+            self.panel_results.append((title, content))
+            self._panel_revision += 1
             self.panel_open = True
 
     def toggle_panel(self) -> None:
@@ -39,14 +37,15 @@ class AppState:
         with self._ui_lock:
             self.panel_open = not self.panel_open
 
-    def ui_snapshot(self) -> tuple[str, bool, str, str]:
-        """Return consistent status and panel values for the UI thread."""
+    def ui_snapshot(self) -> tuple[str, bool, str, list[tuple[str, str]], int]:
+        """Return consistent status and session results for the UI thread."""
         with self._ui_lock:
             return (
                 self.status_message,
                 self.panel_open,
                 self.panel_title,
-                self.panel_content,
+                list(self.panel_results),
+                self._panel_revision,
             )
 
 

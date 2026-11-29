@@ -30,11 +30,16 @@ def main():
     app.assistant_listening = False
     app.assistant_ready = False
     app.assistant_speaking = False
-    status_message, panel_open, panel_title, panel_content = state.ui_snapshot()
+    status_message, panel_open, panel_title, panel_results, panel_revision = state.ui_snapshot()
     app.assistant_status = status_message
     app.panel_open = panel_open
     app.panel_title = panel_title
-    app.panel_content = panel_content
+    panel_results_model = slint.ListModel(
+        {"title": title, "content": content}
+        for title, content in panel_results
+    )
+    app.panel_results = panel_results_model
+    rendered_panel_revision = panel_revision
 
     def switch():
         """Keep the listener Event and the Slint indicator in the same state."""
@@ -71,12 +76,21 @@ def main():
             logger.error("ONE cannot receive commands because Whisper did not load")
 
     def update_speaking_state():
+        nonlocal panel_results_model, rendered_panel_revision
+
         app.assistant_speaking = state.is_speaking
-        status_message, panel_open, panel_title, panel_content = state.ui_snapshot()
+        status_message, panel_open, panel_title, panel_results, panel_revision = state.ui_snapshot()
         app.assistant_status = status_message
         app.panel_open = panel_open
         app.panel_title = panel_title
-        app.panel_content = panel_content
+
+        if panel_revision != rendered_panel_revision:
+            panel_results_model = slint.ListModel(
+                {"title": title, "content": content}
+                for title, content in panel_results
+            )
+            app.panel_results = panel_results_model
+            rendered_panel_revision = panel_revision
 
     def toggle_panel():
         state.toggle_panel()
