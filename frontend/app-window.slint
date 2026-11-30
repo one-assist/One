@@ -28,6 +28,7 @@ export component MainWindow inherits Window {
     in-out property <[SessionCategory]> panel-results: [];
     callback start_program();
     callback toggle-panel();
+    callback clear-panel();
 
     //main gradient
     Rectangle{
@@ -143,7 +144,7 @@ export component MainWindow inherits Window {
 
             Text {
                 x: 14px;
-                width: parent.width - 28px;
+                width: parent.width - 98px;
                 height: parent.height;
                 text: root.panel-title;
                 color: #e2ffff;
@@ -151,6 +152,33 @@ export component MainWindow inherits Window {
                 font-weight: 600;
                 vertical-alignment: center;
                 overflow: elide;
+            }
+
+            Rectangle {
+                x: parent.width - 78px;
+                y: 8px;
+                width: 66px;
+                height: 32px;
+                border-radius: 9px;
+                background: #291923;
+                border-color: #a6414180;
+                border-width: 1px;
+
+                Text {
+                    width: parent.width;
+                    height: parent.height;
+                    text: "Clear";
+                    color: #f1c5cf;
+                    font-size: 13px;
+                    font-weight: 600;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.clear-panel(); }
+                }
             }
         }
 

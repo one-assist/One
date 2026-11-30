@@ -37,6 +37,12 @@ class AppState:
         with self._ui_lock:
             self.panel_open = not self.panel_open
 
+    def clear_panel(self) -> None:
+        """Discard transient session results while keeping the panel open."""
+        with self._ui_lock:
+            self.panel_results.clear()
+            self._panel_revision += 1
+
     def ui_snapshot(self) -> tuple[str, bool, str, list[tuple[str, str, str]], int]:
         """Return consistent status and session results for the UI thread."""
         with self._ui_lock:

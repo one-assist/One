@@ -17,19 +17,19 @@ from src.utils.timing import measure
 logger = logging.getLogger(__name__)
 
 
-PANEL_CATEGORY_ORDER = ("Tasks", "Gemini", "Command history", "Other")
-
-
 def build_panel_results(
     results: list[tuple[str, str, str]],
 ) -> list[dict[str, object]]:
-    """Create nested category containers for the session-panel UI."""
-    categories = list(PANEL_CATEGORY_ORDER)
-    categories.extend(category for category, _, _ in results if category not in categories)
+    """Create nested category containers ordered from newest to oldest."""
+    newest_results = list(reversed(results))
+    categories: list[str] = []
+    for category, _, _ in newest_results:
+        if category not in categories:
+            categories.append(category)
 
     model: list[dict[str, object]] = []
     for category in categories:
-        category_results = [result for result in results if result[0] == category]
+        category_results = [result for result in newest_results if result[0] == category]
         if not category_results:
             continue
 
@@ -118,8 +118,12 @@ def main():
     def toggle_panel():
         state.toggle_panel()
 
+    def clear_panel():
+        state.clear_panel()
+
     app.start_program = switch
     app.toggle_panel = toggle_panel
+    app.clear_panel = clear_panel
 
     model_loader = threading.Thread(
         target=preload_model,
