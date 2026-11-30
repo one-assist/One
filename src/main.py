@@ -23,7 +23,7 @@ PANEL_CATEGORY_ORDER = ("Tasks", "Gemini", "Command history", "Other")
 def build_panel_results(
     results: list[tuple[str, str, str]],
 ) -> list[dict[str, object]]:
-    """Create an ordered UI model with one heading for each result category."""
+    """Create nested category containers for the session-panel UI."""
     categories = list(PANEL_CATEGORY_ORDER)
     categories.extend(category for category, _, _ in results if category not in categories)
 
@@ -35,20 +35,12 @@ def build_panel_results(
 
         model.append(
             {
-                "category": category,
-                "title": "",
-                "content": "",
-                "is_category_heading": True,
+                "title": category,
+                "results": slint.ListModel(
+                    {"title": title, "content": content}
+                    for _, title, content in category_results
+                ),
             }
-        )
-        model.extend(
-            {
-                "category": category,
-                "title": title,
-                "content": content,
-                "is_category_heading": False,
-            }
-            for _, title, content in category_results
         )
 
     return model

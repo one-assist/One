@@ -5,10 +5,13 @@ import { VoiceOrb } from "voice-orb.slint";
 import { ScrollView } from "std-widgets.slint";
 
 export struct SessionResult {
-    category: string,
     title: string,
     content: string,
-    is-category-heading: bool,
+}
+
+export struct SessionCategory {
+    title: string,
+    results: [SessionResult],
 }
 
 export component MainWindow inherits Window {
@@ -22,7 +25,7 @@ export component MainWindow inherits Window {
     in-out property <string> assistant-status: "Loading speech recognition...";
     in-out property <bool> panel-open: false;
     in-out property <string> panel-title: "Session";
-    in-out property <[SessionResult]> panel-results: [];
+    in-out property <[SessionCategory]> panel-results: [];
     callback start_program();
     callback toggle-panel();
 
@@ -163,21 +166,26 @@ export component MainWindow inherits Window {
             VerticalLayout {
                 spacing: 12px;
 
-                for result[index] in root.panel-results: VerticalLayout {
-                    spacing: 8px;
+                for category in root.panel-results: Rectangle {
+                    height: category-results.preferred-height + 56px;
+                    border-radius: 18px;
+                    background: #091923e8;
+                    border-color: #39738199;
+                    border-width: 1px;
 
-                    if (result.is-category-heading) : Rectangle {
+                    Rectangle {
+                        x: 12px;
+                        y: 12px;
+                        width: parent.width - 24px;
                         height: 30px;
                         border-radius: 9px;
-                        background: #102833;
-                        border-color: #39738180;
-                        border-width: 1px;
+                        background: #102f3b;
 
                         Text {
                             x: 12px;
                             width: parent.width - 24px;
                             height: parent.height;
-                            text: result.category;
+                            text: category.title;
                             color: #8ce7ed;
                             font-size: 14px;
                             font-weight: 600;
@@ -186,42 +194,49 @@ export component MainWindow inherits Window {
                         }
                     }
 
-                    if (!result.is-category-heading) : Rectangle {
-                        height: max(108px, result-text.preferred-height + 68px);
-                        border-radius: 16px;
-                        background: Math.mod(index, 2) == 0 ? #0b1c27 : #1a101b;
-                        border-color: Math.mod(index, 2) == 0 ? #48c8d680 : #a6414180;
-                        border-width: 1px;
+                    category-results := VerticalLayout {
+                        x: 12px;
+                        y: 48px;
+                        width: parent.width - 24px;
+                        spacing: 8px;
 
-                        Rectangle {
-                            x: 14px;
-                            y: 14px;
-                            width: parent.width - 28px;
-                            height: 30px;
-                            border-radius: 9px;
-                            background: Math.mod(index, 2) == 0 ? #12313d : #321925;
+                        for result[index] in category.results: Rectangle {
+                            height: max(108px, result-text.preferred-height + 68px);
+                            border-radius: 14px;
+                            background: Math.mod(index, 2) == 0 ? #0b1c27 : #1a101b;
+                            border-color: Math.mod(index, 2) == 0 ? #48c8d680 : #a6414180;
+                            border-width: 1px;
 
-                            Text {
-                                x: 10px;
-                                width: parent.width - 20px;
-                                height: parent.height;
-                                text: result.title;
-                                color: Math.mod(index, 2) == 0 ? #a8f3fa : #f1c5cf;
-                                font-size: 15px;
-                                font-weight: 600;
-                                vertical-alignment: center;
-                                overflow: elide;
+                            Rectangle {
+                                x: 14px;
+                                y: 14px;
+                                width: parent.width - 28px;
+                                height: 30px;
+                                border-radius: 9px;
+                                background: Math.mod(index, 2) == 0 ? #12313d : #321925;
+
+                                Text {
+                                    x: 10px;
+                                    width: parent.width - 20px;
+                                    height: parent.height;
+                                    text: result.title;
+                                    color: Math.mod(index, 2) == 0 ? #a8f3fa : #f1c5cf;
+                                    font-size: 15px;
+                                    font-weight: 600;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                }
                             }
-                        }
 
-                        result-text := Text {
-                            x: 14px;
-                            y: 54px;
-                            width: parent.width - 28px;
-                            text: result.content;
-                            color: #c8d8df;
-                            font-size: 14px;
-                            wrap: word-wrap;
+                            result-text := Text {
+                                x: 14px;
+                                y: 54px;
+                                width: parent.width - 28px;
+                                text: result.content;
+                                color: #c8d8df;
+                                font-size: 14px;
+                                wrap: word-wrap;
+                            }
                         }
                     }
                 }
