@@ -3,6 +3,7 @@ huggingface-hub<1.0
 dateparser==1.4.3
 faster-whisper==1.2.1
 google-genai==2.22.0
+joblib==1.6.0
 numpy==2.5.2
 python-dotenv==1.2.3
 scikit-learn==1.9.1

@@ -13,7 +13,7 @@ ONE bridges your voice with system actions through a structured, multi-stage pip
 2. **Speech-to-Text Transcription:** 
    Your audio chunk is processed by **Faster-Whisper**, converting acoustic waveforms into clean text strings.
 3. **Lexical Analysis (Lexer):** 
-   The text is corrected by `SymSpell`, replacing any incorrectly interpreted words with the closest match. Afterward, it is tokenized into `AND` Type or `IDENTIFIER`. [Scanner](../src/lexer/scanner.py).
+   The normalized transcription is tokenized into command-relevant tokens, such as `AND` and `IDENTIFIER`, by the [Scanner](../src/lexer/scanner.py).
 4. **Syntactic Parsing (Parser & AST):** 
    The token stream is transformed into an `Abstract Syntax Tree (AST)`. This allows ONE to understand complex or multi-part instructions (such as sequential commands connected by operators like `and`).
 5. **Intent Classification & Execution:** 
