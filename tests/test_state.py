@@ -9,8 +9,12 @@ class TestAppState(unittest.TestCase):
     def test_panel_content_survives_closing(self) -> None:
         app_state = AppState()
 
-        app_state.show_panel("Tasks", "#1  Write documentation")
-        app_state.show_panel("History", "#2  VIEW_TASKS")
+        app_state.show_panel("Tasks", "#1  Write documentation", category="Tasks")
+        app_state.show_panel(
+            "History",
+            "#2  VIEW_TASKS",
+            category="Command history",
+        )
 
         status, is_open, title, results, revision = app_state.ui_snapshot()
         self.assertEqual(status, "Loading speech recognition...")
@@ -20,8 +24,8 @@ class TestAppState(unittest.TestCase):
         self.assertEqual(
             results,
             [
-                ("Tasks", "#1  Write documentation"),
-                ("History", "#2  VIEW_TASKS"),
+                ("Tasks", "Tasks", "#1  Write documentation"),
+                ("Command history", "History", "#2  VIEW_TASKS"),
             ],
         )
 

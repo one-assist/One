@@ -33,12 +33,16 @@ def format_task_rows(rows: list[tuple[object, object, object, object, object]]) 
 
 def publish_task_results(rows: list[tuple[object, object, object, object, object]], empty_title: str) -> None:
     if not rows:
-        state.show_panel(empty_title, "No tasks found.")
+        state.show_panel(empty_title, "No tasks found.", category="Tasks")
         return
 
     for row in rows:
         task_id, name, *_ = row
-        state.show_panel(f"Task #{task_id}: {name}", format_task_rows([row]))
+        state.show_panel(
+            f"Task #{task_id}: {name}",
+            format_task_rows([row]),
+            category="Tasks",
+        )
 
 
 def format_history_rows(rows: list[tuple[object, object, object]]) -> str:
@@ -53,12 +57,20 @@ def format_history_rows(rows: list[tuple[object, object, object]]) -> str:
 
 def publish_history_results(rows: list[tuple[object, object, object]]) -> None:
     if not rows:
-        state.show_panel("Command history", "No command history found.")
+        state.show_panel(
+            "Command history",
+            "No command history found.",
+            category="Command history",
+        )
         return
 
     for row in rows:
         history_id, intent, _ = row
-        state.show_panel(f"History #{history_id}: {intent}", format_history_rows([row]))
+        state.show_panel(
+            f"History #{history_id}: {intent}",
+            format_history_rows([row]),
+            category="Command history",
+        )
 
 
 class Actions:
@@ -347,7 +359,7 @@ class Actions:
 
             response = ask_gemini(target) or "Gemini did not return a response."
             print(response)
-            state.show_panel("Gemini", response)
+            state.show_panel("Gemini", response, category="Gemini")
             state.set_status("Gemini response ready")
 
         history_insert(intent, target)

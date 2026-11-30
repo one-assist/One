@@ -14,7 +14,7 @@ class AppState:
         self.status_message: str = "Loading speech recognition..."
         self.panel_open: bool = False
         self.panel_title: str = "Session results"
-        self.panel_results: list[tuple[str, str]] = []
+        self.panel_results: list[tuple[str, str, str]] = []
         self._panel_revision: int = 0
 
     def set_status(self, message: str) -> None:
@@ -25,10 +25,10 @@ class AppState:
         with self._ui_lock:
             return self.status_message
 
-    def show_panel(self, title: str, content: str) -> None:
-        """Append one result card and reveal the session panel."""
+    def show_panel(self, title: str, content: str, category: str = "Other") -> None:
+        """Append one categorized result card and reveal the session panel."""
         with self._ui_lock:
-            self.panel_results.append((title, content))
+            self.panel_results.append((category, title, content))
             self._panel_revision += 1
             self.panel_open = True
 
@@ -37,7 +37,7 @@ class AppState:
         with self._ui_lock:
             self.panel_open = not self.panel_open
 
-    def ui_snapshot(self) -> tuple[str, bool, str, list[tuple[str, str]], int]:
+    def ui_snapshot(self) -> tuple[str, bool, str, list[tuple[str, str, str]], int]:
         """Return consistent status and session results for the UI thread."""
         with self._ui_lock:
             return (

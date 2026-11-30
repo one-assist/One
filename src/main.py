@@ -17,6 +17,43 @@ from src.utils.timing import measure
 logger = logging.getLogger(__name__)
 
 
+PANEL_CATEGORY_ORDER = ("Tasks", "Gemini", "Command history", "Other")
+
+
+def build_panel_results(
+    results: list[tuple[str, str, str]],
+) -> list[dict[str, object]]:
+    """Create an ordered UI model with one heading for each result category."""
+    categories = list(PANEL_CATEGORY_ORDER)
+    categories.extend(category for category, _, _ in results if category not in categories)
+
+    model: list[dict[str, object]] = []
+    for category in categories:
+        category_results = [result for result in results if result[0] == category]
+        if not category_results:
+            continue
+
+        model.append(
+            {
+                "category": category,
+                "title": "",
+                "content": "",
+                "is_category_heading": True,
+            }
+        )
+        model.extend(
+            {
+                "category": category,
+                "title": title,
+                "content": content,
+                "is_category_heading": False,
+            }
+            for _, title, content in category_results
+        )
+
+    return model
+
+
 def main():
     setup_logging()
 
@@ -34,10 +71,7 @@ def main():
     app.assistant_status = status_message
     app.panel_open = panel_open
     app.panel_title = panel_title
-    panel_results_model = slint.ListModel(
-        {"title": title, "content": content}
-        for title, content in panel_results
-    )
+    panel_results_model = slint.ListModel(build_panel_results(panel_results))
     app.panel_results = panel_results_model
     rendered_panel_revision = panel_revision
 
@@ -85,10 +119,7 @@ def main():
         app.panel_title = panel_title
 
         if panel_revision != rendered_panel_revision:
-            panel_results_model = slint.ListModel(
-                {"title": title, "content": content}
-                for title, content in panel_results
-            )
+            panel_results_model = slint.ListModel(build_panel_results(panel_results))
             app.panel_results = panel_results_model
             rendered_panel_revision = panel_revision
 
