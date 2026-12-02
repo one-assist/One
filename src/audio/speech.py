@@ -2,16 +2,13 @@
 
 import contextlib
 import logging
-import os
 import queue
 import subprocess
 import sys
 import threading
-import time
 from pathlib import Path
 
 from faster_whisper import WhisperModel
-from gtts import gTTS
 
 from src.audio.errors.err_speech import *
 from src.utils.state import state
@@ -78,6 +75,7 @@ def speech(text: str):
         logger.error("Piper voice files are missing from %s", PIPER_VOICE_DIR)
         return
 
+    state.is_speaking = True
     try:
         result = subprocess.run(
             [
@@ -117,6 +115,7 @@ def speech(text: str):
         logger.exception("Unable to synthesize or play Piper speech")
 
     finally:
+        state.is_speaking = False
         output_path.unlink(missing_ok=True)
 
 def clean_text(text: str) -> str:

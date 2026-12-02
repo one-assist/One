@@ -17,6 +17,35 @@ from src.utils.timing import measure
 logger = logging.getLogger(__name__)
 
 
+def build_panel_results(
+    results: list[tuple[str, str, str]],
+) -> list[dict[str, object]]:
+    """Create nested category containers ordered from newest to oldest."""
+    newest_results = list(reversed(results))
+    categories: list[str] = []
+    for category, _, _ in newest_results:
+        if category not in categories:
+            categories.append(category)
+
+    model: list[dict[str, object]] = []
+    for category in categories:
+        category_results = [result for result in newest_results if result[0] == category]
+        if not category_results:
+            continue
+
+        model.append(
+            {
+                "title": category,
+                "results": slint.ListModel(
+                    {"title": title, "content": content}
+                    for _, title, content in category_results
+                ),
+            }
+        )
+
+    return model
+
+
 def main():
     setup_logging()
 
@@ -29,7 +58,14 @@ def main():
     event_status = threading.Event()
     app.assistant_listening = False
     app.assistant_ready = False
-    app.assistant_status = "Loading speech recognition..."
+    app.assistant_speaking = False
+    status_message, panel_open, panel_title, panel_results, panel_revision = state.ui_snapshot()
+    app.assistant_status = status_message
+    app.panel_open = panel_open
+    app.panel_title = panel_title
+    panel_results_model = slint.ListModel(build_panel_results(panel_results))
+    app.panel_results = panel_results_model
+    rendered_panel_revision = panel_revision
 
     def switch():
         """Keep the listener Event and the Slint indicator in the same state."""
@@ -59,13 +95,35 @@ def main():
         readiness_timer.stop()
         if model_is_ready():
             app.assistant_ready = True
-            app.assistant_status = "ONE is ready"
+            state.set_status("ONE is ready")
             logger.info("ONE is ready to receive commands")
         else:
-            app.assistant_status = "Speech recognition failed to load"
+            state.set_status("Speech recognition failed to load")
             logger.error("ONE cannot receive commands because Whisper did not load")
 
+    def update_speaking_state():
+        nonlocal panel_results_model, rendered_panel_revision
+
+        app.assistant_speaking = state.is_speaking
+        status_message, panel_open, panel_title, panel_results, panel_revision = state.ui_snapshot()
+        app.assistant_status = status_message
+        app.panel_open = panel_open
+        app.panel_title = panel_title
+
+        if panel_revision != rendered_panel_revision:
+            panel_results_model = slint.ListModel(build_panel_results(panel_results))
+            app.panel_results = panel_results_model
+            rendered_panel_revision = panel_revision
+
+    def toggle_panel():
+        state.toggle_panel()
+
+    def clear_panel():
+        state.clear_panel()
+
     app.start_program = switch
+    app.toggle_panel = toggle_panel
+    app.clear_panel = clear_panel
 
     model_loader = threading.Thread(
         target=preload_model,
@@ -87,6 +145,13 @@ def main():
         slint.TimerMode.Repeated,
         timedelta(milliseconds=100),
         update_model_status,
+    )
+
+    speaking_timer = slint.Timer()
+    speaking_timer.start(
+        slint.TimerMode.Repeated,
+        timedelta(milliseconds=50),
+        update_speaking_state,
     )
     app.run()
 

@@ -1,16 +1,34 @@
 
 //This is the main window of the application.
 
-import { VoiceOrb } from "voice-orb.slint"; 
+import { VoiceOrb } from "voice-orb.slint";
+import { ScrollView } from "std-widgets.slint";
+
+export struct SessionResult {
+    title: string,
+    content: string,
+}
+
+export struct SessionCategory {
+    title: string,
+    results: [SessionResult],
+}
 
 export component MainWindow inherits Window {
-    width: 1280px;
-    height: 720px;
+    // A root Window has no parent for percentage sizing; maximized windows use
+    // the current display dimensions, while the content below fills it at 100%.
+    maximized: true;
     background: #03080d;
     in-out property <bool> assistant-listening;
     in-out property <bool> assistant-ready: false;
+    in-out property <bool> assistant-speaking: false;
     in-out property <string> assistant-status: "Loading speech recognition...";
+    in-out property <bool> panel-open: false;
+    in-out property <string> panel-title: "Session";
+    in-out property <[SessionCategory]> panel-results: [];
     callback start_program();
+    callback toggle-panel();
+    callback clear-panel();
 
     //main gradient
     Rectangle{
@@ -83,19 +101,204 @@ export component MainWindow inherits Window {
     }
 
     Text {
-        x: 0px;
-        y: 570px;
-        width: parent.width;
+        x: 24px;
+        y: parent.height - 70px;
+        width: parent.width - 48px;
         text: root.assistant-status;
         color: #71d9d9;
         horizontal-alignment: center;
     }
 
     VoiceOrb {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2 - 20px;
         ready: root.assistant-ready;
         active: root.assistant-listening;
+        speaking: root.assistant-speaking;
         start_program => {
             root.start_program();
+        }
+    }
+
+    // The panel remains instantiated while collapsed so externally-bound results
+    // remain available as soon as it is opened again.
+    session-panel := Rectangle {
+        x: parent.width - self.width;
+        y: 0px;
+        width: root.panel-open ? min(parent.width * 0.82, 420px) : 0px;
+        height: parent.height;
+        clip: true;
+        background: #071018f5;
+        border-color: #1d596466;
+        border-width: root.panel-open ? 1px : 0px;
+
+        Rectangle {
+            x: 16px;
+            y: 16px;
+            width: parent.width - 32px;
+            height: 48px;
+            border-radius: 14px;
+            background: #0d1c27;
+            border-color: #294858;
+            border-width: 1px;
+
+            Text {
+                x: 14px;
+                width: parent.width - 98px;
+                height: parent.height;
+                text: root.panel-title;
+                color: #e2ffff;
+                font-size: 19px;
+                font-weight: 600;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+
+            Rectangle {
+                x: parent.width - 78px;
+                y: 8px;
+                width: 66px;
+                height: 32px;
+                border-radius: 9px;
+                background: #291923;
+                border-color: #a6414180;
+                border-width: 1px;
+
+                Text {
+                    width: parent.width;
+                    height: parent.height;
+                    text: "Clear";
+                    color: #f1c5cf;
+                    font-size: 13px;
+                    font-weight: 600;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.clear-panel(); }
+                }
+            }
+        }
+
+        ScrollView {
+            x: 16px;
+            y: 80px;
+            width: parent.width - 32px;
+            height: parent.height - 96px;
+            horizontal-scrollbar-policy: always-off;
+            vertical-scrollbar-policy: always-on;
+            mouse-drag-pan-enabled: true;
+
+            VerticalLayout {
+                spacing: 12px;
+
+                for category in root.panel-results: Rectangle {
+                    height: category-results.preferred-height + 56px;
+                    border-radius: 18px;
+                    background: #091923e8;
+                    border-color: #39738199;
+                    border-width: 1px;
+
+                    Rectangle {
+                        x: 12px;
+                        y: 12px;
+                        width: parent.width - 24px;
+                        height: 30px;
+                        border-radius: 9px;
+                        background: #102f3b;
+
+                        Text {
+                            x: 12px;
+                            width: parent.width - 24px;
+                            height: parent.height;
+                            text: category.title;
+                            color: #8ce7ed;
+                            font-size: 14px;
+                            font-weight: 600;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                    }
+
+                    category-results := VerticalLayout {
+                        x: 12px;
+                        y: 48px;
+                        width: parent.width - 24px;
+                        spacing: 8px;
+
+                        for result[index] in category.results: Rectangle {
+                            height: max(108px, result-text.preferred-height + 68px);
+                            border-radius: 14px;
+                            background: Math.mod(index, 2) == 0 ? #0b1c27 : #1a101b;
+                            border-color: Math.mod(index, 2) == 0 ? #48c8d680 : #a6414180;
+                            border-width: 1px;
+
+                            Rectangle {
+                                x: 14px;
+                                y: 14px;
+                                width: parent.width - 28px;
+                                height: 30px;
+                                border-radius: 9px;
+                                background: Math.mod(index, 2) == 0 ? #12313d : #321925;
+
+                                Text {
+                                    x: 10px;
+                                    width: parent.width - 20px;
+                                    height: parent.height;
+                                    text: result.title;
+                                    color: Math.mod(index, 2) == 0 ? #a8f3fa : #f1c5cf;
+                                    font-size: 15px;
+                                    font-weight: 600;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                }
+                            }
+
+                            result-text := Text {
+                                x: 14px;
+                                y: 54px;
+                                width: parent.width - 28px;
+                                text: result.content;
+                                color: #c8d8df;
+                                font-size: 14px;
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // This remains visible in both states, giving narrow layouts a reliable way
+    // to reveal or dismiss the session panel.
+    Rectangle {
+        x: root.panel-open ? session-panel.x - 52px : parent.width - 60px;
+        y: 20px;
+        width: 40px;
+        height: 40px;
+        border-radius: 20px;
+        background: #10242ce8;
+        border-color: #71d9d973;
+        border-width: 1px;
+        drop-shadow-color: #03080da6;
+        drop-shadow-blur: 10px;
+
+        Text {
+            width: parent.width;
+            height: parent.height;
+            text: root.panel-open ? "×" : "☰";
+            color: #71d9d9;
+            font-size: 22px;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+
+        TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.toggle-panel(); }
         }
     }
 }

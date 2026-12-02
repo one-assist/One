@@ -6,7 +6,9 @@ venv/
 .cache*
 env/
 *.pyc
+speech.wav
 history.db
 *.db
 src/database/history.db
 .pytest_cache
+.ruff_cache

@@ -13,9 +13,65 @@ from database.methods import DbMethods, TaskState
 from src.audio.speech import *
 from src.commands.apis import *
 from src.commands.errors.err_actions import *
+from src.utils.state import state
 from src.utils.timing import *
 
 logger = logging.getLogger(__name__)
+
+
+def format_task_rows(rows: list[tuple[object, object, object, object, object]]) -> str:
+    if not rows:
+        return "No tasks found."
+
+    entries: list[str] = []
+    for task_id, name, deadline, status, description in rows:
+        entries.append(
+            f"Task #{task_id}\n{name}\n• Status: {status or 'pending'}\n• Deadline: {deadline or 'No deadline'}\n{description or 'No description'}"
+        )
+    return "\n\n".join(entries)
+
+
+def publish_task_results(rows: list[tuple[object, object, object, object, object]], empty_title: str) -> None:
+    if not rows:
+        state.show_panel(empty_title, "No tasks found.", category="Tasks")
+        return
+
+    for row in rows:
+        task_id, name, *_ = row
+        state.show_panel(
+            f"Task #{task_id}: {name}",
+            format_task_rows([row]),
+            category="Tasks",
+        )
+
+
+def format_history_rows(rows: list[tuple[object, object, object]]) -> str:
+    if not rows:
+        return "No command history found."
+
+    return "\n\n".join(
+        f"Entry #{history_id}\n• Command: {intent}\n• Target: {target or 'No target'}"
+        for history_id, intent, target in rows
+    )
+
+
+def publish_history_results(rows: list[tuple[object, object, object]]) -> None:
+    if not rows:
+        state.show_panel(
+            "Command history",
+            "No command history found.",
+            category="Command history",
+        )
+        return
+
+    for row in rows:
+        history_id, intent, _ = row
+        state.show_panel(
+            f"History #{history_id}: {intent}",
+            format_history_rows([row]),
+            category="Command history",
+        )
+
 
 class Actions:
     def __init__(self):
@@ -116,6 +172,7 @@ class Actions:
                     break
 
             speech("Task has been updated")
+            state.set_status("Task updated!")
             history_insert(intent, new_name)
             
         else:
@@ -133,7 +190,9 @@ class Actions:
             if result:
                 for row in result:
                     print(row)
-                    
+
+            publish_task_results(result or [], f"Task: {task_name}")
+            state.set_status("Task loaded")
             history_insert(intent, task_name)
             
         except TaskNotFoundError as error:
@@ -162,6 +221,8 @@ class Actions:
                 for row in result:
                     print(row)
 
+            publish_task_results(result or [], "Tasks")
+            state.set_status("Tasks loaded")
             history_insert(intent, target)
                         
         except TaskNotFoundError as error:
@@ -224,6 +285,7 @@ class Actions:
             
         create_task(name, formated_t, status, description)
         speech(f"Task {name} created.")
+        state.set_status("Task created!")
         history_insert(intent, name)
 
     def view_history(self, intent: str):
@@ -235,6 +297,9 @@ class Actions:
             if result:
                 for row in result:
                     print(row)
+
+            publish_history_results(result or [])
+            state.set_status("History loaded")
 
         except HistoryQueryError as error:
             logger.error("[%s] %s", error.code, error.user_message)
@@ -292,8 +357,10 @@ class Actions:
         with measure("Ask Gemini"):
             speech("Thinking")
 
-            response = ask_gemini(target)
+            response = ask_gemini(target) or "Gemini did not return a response."
             print(response)
+            state.show_panel("Gemini", response, category="Gemini")
+            state.set_status("Gemini response ready")
 
         history_insert(intent, target)
 
